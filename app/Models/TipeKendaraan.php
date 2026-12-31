@@ -33,22 +33,19 @@ class TipeKendaraan extends Model
             return $this->gambar;
         }
 
-        // Hilangkan prefix storage/ dari path lama.
-        $relativePath = Str::startsWith($this->gambar, 'storage/')
-            ? substr($this->gambar, strlen('storage/'))
-            : $this->gambar;
+        // File lama berawalan storage/: gunakan lokal jika masih ada, jika tidak arahkan ke Supabase.
+        if (Str::startsWith($this->gambar, 'storage/')) {
+            $relativePath = substr($this->gambar, strlen('storage/'));
 
-        // Periksa apakah file tersedia di Supabase.
-        if (Storage::disk('supabase')->exists($relativePath)) {
+            if (Storage::disk('public')->exists($relativePath)) {
+                return asset($this->gambar);
+            }
+
             return Storage::disk('supabase')->url($relativePath);
         }
 
-        // Jika tidak ada di Supabase, gunakan penyimpanan lokal.
-        if (Str::startsWith($this->gambar, 'storage/')) {
-            return asset($this->gambar);
-        }
-
-        return Storage::disk('supabase')->url($relativePath);
+        // File baru yang tersimpan langsung di Supabase Storage (tanpa remote HEAD check).
+        return Storage::disk('supabase')->url($this->gambar);
     }
 
     public function model()

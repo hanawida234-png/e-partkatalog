@@ -40,7 +40,7 @@ RUN composer install \
 
 
 # Tahap 3: Image aplikasi Laravel dengan FrankenPHP
-FROM dunglas/frankenphp:1-php8.3-bookworm
+FROM dunglas/frankenphp:1-php8.4-bookworm
 
 WORKDIR /app
 
@@ -61,8 +61,9 @@ RUN install-php-extensions \
     pdo_mysql \
     zip
 
-# Mengaktifkan konfigurasi PHP production
-RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+# Mengaktifkan konfigurasi PHP production dan menaikkan batas upload (10MB)
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf "upload_max_filesize=12M\npost_max_size=16M\nmemory_limit=256M\n" > "$PHP_INI_DIR/conf.d/uploads.ini"
 
 # Menyalin source code aplikasi
 COPY . .
@@ -77,6 +78,7 @@ COPY --from=frontend /app/public/build ./public/build
 COPY Caddyfile /etc/frankenphp/Caddyfile
 
 # Menjalankan package discovery dan mengatur permission
-RUN php artisan package:discover --ansi \
+RUN mkdir -p storage/framework/sessions storage/framework/views storage/framework/cache/data storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi \
     && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R ug+rwx storage bootstrap/cache
